@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Thiệp Chúc Mừng Sinh Nhật</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet" />
+    <style>
+        :root {
+            --bg-deep: #140812;
+            --bg-wine: #2a0f21;
+            --gold: #e7c98f;
+            --gold-soft: rgba(231, 201, 143, 0.32);
+            --rose: #f3c4ce;
+            --glass: rgba(255, 245, 248, 0.055);
+            --text-main: #fdf5f7;
+            --text-muted: #d7bcc5;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            font-family: 'Be Vietnam Pro', sans-serif;
+            color: var(--text-main);
+            background:
+                radial-gradient(circle at 15% 20%, rgba(168, 62, 102, 0.28), transparent 45%),
+                radial-gradient(circle at 85% 15%, rgba(231, 201, 143, 0.16), transparent 40%),
+                radial-gradient(circle at 50% 85%, rgba(122, 34, 72, 0.32), transparent 50%),
+                linear-gradient(155deg, #10060f 0%, #1d0a1a 48%, #281021 100%);
+            overflow-x: hidden;
+        }
+
+        .font-display {
+            font-family: 'Cormorant Garamond', 'Playfair Display', serif;
+        }
+
+        #ambientCanvas, #fxCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        #ambientCanvas { z-index: 0; }
+        #fxCanvas { z-index: 30; }
+
+        .glass-card {
+            background: linear-gradient(160deg, rgba(255, 244, 247, 0.075), rgba(255, 244, 247, 0.025));
+            border: 1px solid var(--gold-soft);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow:
+                0 24px 70px rgba(0, 0, 0, 0.5),
+                inset 0 1px 0 rgba(255, 232, 194, 0.25);
+        }
+
+        .gold-divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(231, 201, 143, 0.65), transparent);
+        }
+
+        .btn-gold {
+            background: linear-gradient(135deg, #f3ddb0 0%, #d4ab66 55%, #b88b45 100%);
+            color: #210d17;
+            box-shadow: 0 10px 28px rgba(212, 171, 102, 0.28);
+            transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
+        }
+
+        .btn-gold:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 32px rgba(212, 171, 102, 0.42);
+            filter: brightness(1.06);
+        }
+
+        .btn-gold:active {
+            transform: translateY(0);
+        }
+
+        .screen {
+            position: relative;
+            z-index: 10;
+            min-height: 100vh;
+            transition: opacity 0.65s ease, transform 0.65s ease;
+        }
+
+        .screen.hidden-screen {
+            display: none;
+            opacity: 0;
+            transform: translateY(18px) scale(0.98);
+        }
+
+        .screen.active-screen {
+            display: flex;
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            animation: screenIn 0.7s ease forwards;
+        }
+
+        @keyframes screenIn {
+            from { opacity: 0; transform: translateY(16px) scale(0.985); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes shakeX {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+
+        .shake {
+            animation: shakeX 0.45s ease;
+        }
+
+        .wax-seal {
+            width: 58px;
+            height: 58px;
+            border-radius: 9999px;
+            background: radial-gradient(circle at 32% 30%, #d45d79, #7e1c38 72%, #4a0e20 100%);
+            border: 1px solid rgba(255, 224, 179, 0.45);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), inset 0 2px 6px rgba(255, 200, 210, 0.3);
+        }
+
+        /* Candle flames */
+        .flame {
+            transform-origin: center bottom;
+            animation: flicker 1.15s infinite ease-in-out alternate;
+            cursor: pointer;
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+
+        .flame.delay-1 { animation-delay: 0.2s; }
+        .flame.delay-2 { animation-delay: 0.45s; }
+
+        @keyframes flicker {
+            0% { transform: scale(1) rotate(-2deg); opacity: 0.96; }
+            50% { transform: scale(1.08, 1.14) rotate(2deg); opacity: 1; }
+            100% { transform: scale(0.94, 0.97) rotate(-1deg); opacity: 0.9; }
+        }
+
+        .candle-group {
+            cursor: pointer;
+        }
+
+        .smoke-puff {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .smoke-puff.puffing {
+            animation: smokeRise 1.6s ease-out forwards;
+        }
+
+        @keyframes smokeRise {
+            0% { opacity: 0.7; transform: translateY(0) scale(0.6); }
+            50% { opacity: 0.45; transform: translateY(-22px) translateX(6px) scale(1.25); }
+            100% { opacity: 0; transform: translateY(-48px) translateX(-5px) scale(1.9); }
+        }
+
+        /* Vinyl record */
+        .vinyl {
+            background:
+                radial-gradient(circle, #e7c98f 0 13%, #7d1e3b 13.5% 27%, #141016 27.5% 32%, #241926 32.5% 33.5%, #120d14 34% 48%, #241926 48.5% 49.5%, #120d14 50% 66%, #241926 66.5% 67.5%, #120d14 68% 100%);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+            border: 1px solid rgba(231, 201, 143, 0.3);
+        }
+
+        .vinyl.spinning {
+            animation: spinSlow 6.5s linear infinite;
+        }
+
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Equalizer bars */
+        .eq-bar {
+            width: 3px;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #f3ddb0, #d4899e);
+            height: 6px;
+            transition: height 0.2s ease;
+        }
+
+        .playing .eq-bar {
+            animation: eqBounce 0.9s infinite ease-in-out alternate;
+        }
+
+        .playing .eq-bar:nth-child(2) { animation-delay: 0.18s; }
+        .playing .eq-bar:nth-child(3) { animation-delay: 0.35s; }
+        .playing .eq-bar:nth-child(4) { animation-delay: 0.52s; }
+
+        @keyframes eqBounce {
+            0% { height: 5px; }
+            100% { height: 18px; }
+        }
+
+        /* Toast */
+        #toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            z-index: 60;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        #toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body class="selection:bg-rose-400/30 selection:text-amber-100">
+    <!-- Ambient Stars & Confetti FX Canvases -->
+    <canvas id="ambientCanvas"></canvas>
+    <canvas id="fxCanvas"></canvas>
+
+    <!-- Subtle Top Brand / Lock Badge -->
+    <header class="fixed top-0 left-0 right-0 z-20 flex items-center justify-between px-4 sm:px-8 py-4 pointer-events-none">
+        <div class="glass-card rounded-full px-4 py-1.5 text-xs tracking-[0.2em] uppercase text-amber-200/90 pointer-events-auto">
+            Starlit Rose
+        </div>
+        <div id="lockBadge" class="glass-card rounded-full px-3.5 py-1.5 text-xs text-rose-100/80 flex items-center gap-1.5 pointer-events-auto">
+            <svg class="w-3.5 h-3.5 text-amber-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+                <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+            </svg>
+            <span>Đã lưu &amp; khóa</span>
+        </div>
+    </header>
+
+    <!-- SCREEN 1: SECRET GATE -->
+    <section id="screenGate" class="screen active-screen flex-col items-center justify-center px-4 py-20">
+        <div id="gateCard" class="glass-card w-full max-w-md rounded-3xl p-7 sm:p-10 text-center relative">
+            <div class="wax-seal mx-auto mb-5 flex items-center justify-center font-display text-xl italic text-amber-100">
+                HB
+            </div>
+            <p class="text-[11px] uppercase tracking-[0.28em] text-amber-200/80 mb-2">Thiệp mời bí mật</p>
+            <h1 class="font-display text-3xl sm:text-4xl font-semibold text-amber-50 leading-tight mb-3">
+                Dành Riêng Cho <span id="gateName" class="italic text-amber-200">Bạn</span>
+            </h1>
+            <div class="gold-divider my-5"></div>
+            <p id="gateQuestion" class="text-sm sm:text-base text-rose-100/90 leading-relaxed mb-6">
+                Ngày đặc biệt của bạn là ngày nào? (Nhập 4 chữ số DDMM)
+            </p>
+
+            <form id="gateForm" class="space-y-4">
+                <input
+                    id="answerInput"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Nhập câu trả lời..."
+                    class="w-full rounded-2xl bg-black/25 border border-amber-200/30 px-4 py-3.5 text-center text-base text-amber-50 placeholder-rose-200/40 focus:outline-none focus:border-amber-200/80 transition"
+                />
+                <button type="submit" class="btn-gold w-full rounded-2xl py-3.5 text-sm font-semibold tracking-wider uppercase">
+                    Mở Thiệp Bí Mật
+                </button>
+            </form>
+
+            <p id="gateError" class="text-xs text-rose-300 mt-4 min-h-[18px]"></p>
+            <button id="hintBtn" type="button" class="text-xs text-amber-200/75 hover:text-amber-200 underline underline-offset-4 transition mt-1">
+                Xem gợi ý nhỏ
+            </button>
+            <p id="hintText" class="hidden text-xs text-amber-100/80 italic mt-2"></p>
+        </div>
+    </section>
+
+    <!-- SCREEN 2: INTERACTIVE CAKE -->
+    <section id="screenCake" class="screen hidden-screen flex-col items-center justify-center px-4 py-20">
+        <div class="glass-card w-full max-w-xl rounded-3xl p-6 sm:p-10 text-center">
+            <p class="text-[11px] uppercase tracking-[0.28em] text-amber-200/80 mb-2">Điều ước sinh nhật</p>
+            <h2 class="font-display text-3xl sm:text-4xl font-semibold text-amber-50 mb-2">
+                Hãy Ước Một Điều &amp; Thổi Nến
+            </h2>
+            <p id="cakeSubtitle" class="text-sm text-rose-100/80 mb-4">
+                Chạm vào từng ngọn nến lung linh để thổi tắt nhé (<span id="candlesLeft">3</span> ngọn còn sáng)
+            </p>
+
+            <!-- 3-Tier Artistic SVG Birthday Cake -->
+            <div class="w-full max-w-xs sm:max-w-sm mx-auto my-2 select-none">
+                <svg id="cakeSvg" viewBox="0 0 320 270" class="w-full h-auto drop-shadow-[0_18px_35px_rgba(0,0,0,0.45)]">
+                    <defs>
+                        <linearGradient id="plateGrad" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0%" stop-color="#b9904d"/>
+                            <stop offset="50%" stop-color="#f7e3b7"/>
+                            <stop offset="100%" stop-color="#a87d39"/>
+                        </linearGradient>
+                        <linearGradient id="tier1Grad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#7a2544"/>
+                            <stop offset="100%" stop-color="#4e1329"/>
+                        </linearGradient>
+                        <linearGradient id="tier2Grad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#9e385b"/>
+                            <stop offset="100%" stop-color="#691f3a"/>
+                        </linearGradient>
+                        <linearGradient id="tier3Grad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#c45c7d"/>
+                            <stop offset="100%" stop-color="#8a2f4d"/>
+                        </linearGradient>
+                        <linearGradient id="icingGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#fff5f0"/>
+                            <stop offset="100%" stop-color="#f1d9c6"/>
+                        </linearGradient>
+                        <radialGradient id="flameGlow" cx="50%" cy="55%" r="55%">
+                            <stop offset="0%" stop-color="#fff9c4" stop-opacity="1"/>
+                            <stop offset="45%" stop-color="#ffca28" stop-opacity="0.9"/>
+                            <stop offset="100%" stop-color="#ff6f00" stop-opacity="0"/>
+                        </radialGradient>
+                    </defs>
+
+                    <!-- Cake Stand Plate -->
+                    <ellipse cx="160" cy="240" rx="126" ry="16" fill="url(#plateGrad)" opacity="0.95"/>
+                    <ellipse cx="160" cy="236" rx="116" ry="11" fill="#321121" opacity="0.45"/>
+
+                    <!-- Tier 1 (Bottom) -->
+                    <rect x="64" y="182" width="192" height="54" rx="12" fill="url(#tier1Grad)" stroke="#e7c98f" stroke-opacity="0.45" stroke-width="1"/>
+                    <path d="M64 188 Q82 204 100 188 T136 188 T172 188 T208 188 T244 188 L256 188 L256 182 Q256 174 244 174 L76 174 Q64 174 64 182 Z" fill="url(#icingGrad)"/>
+                    <circle cx="96" cy="214" r="2.5" fill="#e7c98f"/>
+                    <circle cx="128" cy="218" r="2.5" fill="#f3c4ce"/>
+                    <circle cx="160" cy="214" r="3" fill="#e7c98f"/>
+                    <circle cx="192" cy="218" r="2.5" fill="#f3c4ce"/>
+                    <circle cx="224" cy="214" r="2.5" fill="#e7c98f"/>
+
+                    <!-- Tier 2 (Middle) -->
+                    <rect x="92" y="134" width="136" height="46" rx="11" fill="url(#tier2Grad)" stroke="#e7c98f" stroke-opacity="0.45" stroke-width="1"/>
+                    <path d="M92 140 Q109 154 126 140 T160 140 T194 140 T228 140 L228 134 Q228 127 216 127 L104 127 Q92 127 92 134 Z" fill="url(#icingGrad)"/>
+                    <circle cx="122" cy="161" r="2.2" fill="#e7c98f"/>
+                    <circle cx="160" cy="163" r="2.6" fill="#e7c98f"/>
+                    <circle cx="198" cy="161" r="2.2" fill="#e7c98f"/>
+
+                    <!-- Tier 3 (Top) -->
+                    <rect x="116" y="92" width="88" height="40" rx="10" fill="url(#tier3Grad)" stroke="#e7c98f" stroke-opacity="0.5" stroke-width="1"/>
+                    <path d="M116 98 Q131 110 146 98 T176 98 T204 98 L204 92 Q204 86 192 86 L128 86 Q116 86 116 92 Z" fill="url(#icingGrad)"/>
+
+                    <!-- Candle 1 (Left) -->
+                    <g class="candle-group" data-candle="0" onclick="blowCandle(0)">
+                        <rect x="131" y="52" width="10" height="36" rx="3" fill="#f7e2b5" stroke="#c89a4b" stroke-width="0.8"/>
+                        <line x1="136" y1="52" x2="136" y2="45" stroke="#2c161f" stroke-width="1.8"/>
+                        <circle id="glow0" cx="136" cy="36" r="16" fill="url(#flameGlow)"/>
+                        <path id="flame0" class="flame" d="M136 22 C143 32 143 42 136 45 C129 42 129 32 136 22 Z" fill="#ffd54f"/>
+                        <circle id="smoke0" class="smoke-puff" cx="136" cy="40" r="6" fill="#e5dce0"/>
+                    </g>
+
+                    <!-- Candle 2 (Center) -->
+                    <g class="candle-group" data-candle="1" onclick="blowCandle(1)">
+                        <rect x="155" y="42" width="10" height="46" rx="3" fill="#f9d2dc" stroke="#c97b93" stroke-width="0.8"/>
+                        <line x1="160" y1="42" x2="160" y2="35" stroke="#2c161f" stroke-width="1.8"/>
+                        <circle id="glow1" cx="160" cy="26" r="18" fill="url(#flameGlow)"/>
+                        <path id="flame1" class="flame delay-1" d="M160 11 C168 22 168 32 160 35 C152 32 152 22 160 11 Z" fill="#ffe082"/>
+                        <circle id="smoke1" class="smoke-puff" cx="160" cy="30" r="6.5" fill="#e5dce0"/>
+                    </g>
+
+                    <!-- Candle 3 (Right) -->
+                    <g class="candle-group" data-candle="2" onclick="blowCandle(2)">
+                        <rect x="179" y="52" width="10" height="36" rx="3" fill="#f7e2b5" stroke="#c89a4b" stroke-width="0.8"/>
+                        <line x1="184" y1="52" x2="184" y2="45" stroke="#2c161f" stroke-width="1.8"/>
+                        <circle id="glow2" cx="184" cy="36" r="16" fill="url(#flameGlow)"/>
+                        <path id="flame2" class="flame delay-2" d="M184 22 C191 32 191 42 184 45 C177 42 177 32 184 22 Z" fill="#ffd54f"/>
+                        <circle id="smoke2" class="smoke-puff" cx="184" cy="40" r="6" fill="#e5dce0"/>
+                    </g>
+                </svg>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-3 mt-4">
+                <button id="blowAllBtn" type="button" onclick="blowAllCandles()" class="btn-gold rounded-full px-6 py-2.5 text-xs font-semibold uppercase tracking-widest">
+                    Thổi tất cả nến
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- SCREEN 3: LETTER & BIRTHDAY PLAYLIST -->
+    <section id="screenMain" class="screen hidden-screen flex-col items-center justify-start px-4 pt-20 pb-16">
+        <div class="w-full max-w-4xl space-y-6">
+            <!-- Greeting Letter Card -->
+            <article class="glass-card rounded-3xl p-7 sm:p-11 text-center sm:text-left relative overflow-hidden">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5">
+                    <div>
+                        <p class="text-[11px] uppercase tracking-[0.28em] text-amber-200/80 mb-1.5">Happy Birthday</p>
+                        <h2 id="mainTitle" class="font-display text-3xl sm:text-5xl font-semibold text-amber-50 leading-tight">
+                            Chúc Mừng Sinh Nhật
+                        </h2>
+                    </div>
+                    <span id="mainDateBadge" class="text-xs text-rose-100/70 tracking-widest uppercase">30 • 12</span>
+                </div>
+
+                <div class="gold-divider mb-6"></div>
+
+                <p id="letterText" class="text-sm sm:text-base text-rose-50/90 leading-[1.9] whitespace-pre-line min-h-[120px]"></p>
+
+                <div id="signatureWrap" class="mt-7 pt-4 text-right opacity-0 transition-opacity duration-1000">
+                    <p class="font-display italic text-2xl sm:text-3xl text-amber-200" id="letterSignature">
+                        Với tất cả yêu thương
+                    </p>
+                </div>
+            </article>
+
+            <!-- Birthday Music Playlist Card -->
+            <section id="playlistCard" class="glass-card rounded-3xl p-6 sm:p-9">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div>
+                        <p class="text-[11px] uppercase tracking-[0.26em] text-amber-200/80">Giai điệu chúc mừng</p>
+                        <h3 class="font-display text-2xl sm:text-3xl font-semibold text-amber-50">
+                            Playlist Nhạc Sinh Nhật
+                        </h3>
+                    </div>
+                    <div id="eqIndicator" class="flex items-end gap-1 h-5 px-2">
+                        <span class="eq-bar"></span>
+                        <span class="eq-bar"></span>
+                        <span class="eq-bar"></span>
+                        <span class="eq-bar"></span>
+                    </div>
+                </div>
+
+                <!-- Mini Player -->
+                <div class="rounded-2xl bg-black/25 border border-amber-200/20 p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-5 mb-5">
+                    <div id="vinylDisc" class="vinyl w-20 h-20 sm:w-24 sm:h-24 rounded-full shrink-0 flex items-center justify-center">
+                        <div class="w-3.5 h-3.5 rounded-full bg-amber-100"></div>
+                    </div>
+
+                    <div class="flex-1 w-full text-center sm:text-left">
+                        <p id="nowPlayingTitle" class="font-display text-xl sm:text-2xl text-amber-50 leading-snug">
+                            Hộp Nhạc Cổ Điển
+                        </p>
+                        <p id="nowPlayingArtist" class="text-xs text-rose-200/75 mb-3">
+                            Happy Birthday • Music Box
+                        </p>
+
+                        <!-- Progress Bar -->
+                        <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden mb-3">
+                            <div id="progressBar" class="h-full w-0 bg-gradient-to-r from-rose-300 via-amber-200 to-amber-400 transition-all duration-150"></div>
+                        </div>
+
+                        <!-- Controls -->
+                        <div class="flex items-center justify-center sm:justify-start gap-2.5">
+                            <button type="button" onclick="toggleShuffle()" id="shuffleBtn" title="Ngẫu nhiên" class="p-2.5 rounded-full bg-white/5 hover:bg-white/10 text-rose-100/80 transition text-xs">
+                                ⇄
+                            </button>
+                            <button type="button" onclick="prevTrack()" title="Bài trước" class="p-2.5 rounded-full bg-white/5 hover:bg-white/10 text-amber-100 transition">
+                                ⏮
+                            </button>
+                            <button type="button" onclick="togglePlay()" id="playPauseBtn" title="Phát / Tạm dừng" class="btn-gold w-11 h-11 rounded-full flex items-center justify-center font-bold text-base">
+                                ▶
+                            </button>
+                            <button type="button" onclick="nextTrack()" title="Bài tiếp" class="p-2.5 rounded-full bg-white/5 hover:bg-white/10 text-amber-100 transition">
+                                ⏭
+                            </button>
+                            <button type="button" onclick="toggleRepeat()" id="repeatBtn" title="Lặp lại" class="p-2.5 rounded-full bg-white/5 hover:bg-white/10 text-rose-100/80 transition text-xs">
+                                ↻
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Track List -->
+                <div id="trackList" class="space-y-2"></div>
+            </section>
+        </div>
+    </section>
+
+    <!-- Toast Message -->
+    <div id="toast" class="glass-card rounded-full px-5 py-2.5 text-xs text-amber-100 shadow-xl"></div>
+
+    <script>
+        /* ==================== 1. STORAGE & LOCKED CONFIG ==================== */
+        const STORE_CFG = 'starlit_bday_cfg_v2';
+        const STORE_TRACKS = 'starlit_bday_tracks_v2';
+        const STORE_LOCKED = 'starlit_bday_locked_v2';
+
+        const DEFAULT_CONFIG = {
+            recipient: 'TRỊNH NGỌC DUY',
+            dateLabel: '30 • 12',
+            question: 'Ngày đặc biệt của bạn là ngày nào? (Nhập 4 chữ số DDMM)',
+            answer: '3012',
+            hint: 'Gợi ý: 3012',
+            title: 'Chúc Mừng Sinh Nhật TRỊNH NGỌC DUY',
+            message:
+                'Chúc TRỊNH NGỌC DUY bước sang tuổi mới luôn bình an, rực rỡ và thật nhiều niềm vui.\n\nMong rằng mỗi ngày trôi qua đều mang đến cho bạn những nụ cười dịu dàng, những cơ hội mới tuyệt vời và thật nhiều yêu thương từ những người xung quanh.\n\nHãy luôn tin vào chính mình và tận hưởng trọn vẹn từng khoảnh khắc đáng nhớ của tuổi mới nhé!',
+            signature: 'Thương gửi từ Vy ✨'
+        };
+
+        const DEFAULT_TRACKS = [
+            { id: 't1', title: 'Hộp Nhạc Cổ Điển', artist: 'Happy Birthday • Music Box', style: 'musicbox', tempo: 126 },
+            { id: 't2', title: 'Piano Lãng Mạn', artist: 'Happy Birthday • Warm Piano', style: 'piano', tempo: 108 },
+            { id: 't3', title: 'Acoustic Joy', artist: 'Happy Birthday • Gentle Pluck', style: 'acoustic', tempo: 132 },
+            { id: 't4', title: 'Lullaby', artist: 'Happy Birthday • Soft Sine', style: 'lullaby', tempo: 92 },
+            { id: 't5', title: 'Midnight Waltz', artist: 'Happy Birthday • Velvet Bell', style: 'waltz', tempo: 116 }
+        ];
+
+        function safeReadJSON(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                if (!raw) return fallback;
+                return JSON.parse(raw);
+            } catch (e) {
+                return fallback;
+            }
+        }
+
+        const cfg = Object.assign({}, DEFAULT_CONFIG, safeReadJSON(STORE_CFG, {}), {
+            recipient: DEFAULT_CONFIG.recipient,
+            title: DEFAULT_CONFIG.title,
+            message: DEFAULT_CONFIG.message,
+            signature: DEFAULT_CONFIG.signature
+        });
+        const savedTracks = safeReadJSON(STORE_TRACKS, null);
+        const tracks = Array.isArray(savedTracks) && savedTracks.length > 0 ? savedTracks : DEFAULT_TRACKS.slice();
+        const isCardLocked = true;
+
+        try {
+            localStorage.setItem(STORE_CFG, JSON.stringify(cfg));
+            localStorage.setItem(STORE_TRACKS, JSON.stringify(tracks));
+            localStorage.setItem(STORE_LOCKED, 'true');
+        } catch (e) {}
+
+        /* ==================== 2. TOAST & UI HELPERS ==================== */
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+        }
+
+        function applyConfigToUI() {
+            document.getElementById('gateName').textContent = cfg.recipient || 'Bạn';
+            document.getElementById('gateQuestion').textContent = cfg.question || DEFAULT_CONFIG.question;
+            document.getElementById('hintText').textContent = cfg.hint || DEFAULT_CONFIG.hint;
+            document.getElementById('mainTitle').textContent = cfg.title || DEFAULT_CONFIG.title;
+            document.getElementById('mainDateBadge').textContent = cfg.dateLabel || DEFAULT_CONFIG.dateLabel;
+            document.getElementById('letterSignature').textContent = cfg.signature || DEFAULT_CONFIG.signature;
+        }
+
+        function showScreen(id) {
+            ['screenGate', 'screenCake', 'screenMain'].forEach(sid => {
+                const el = document.getElementById(sid);
+                if (!el) return;
+                if (sid === id) {
+                    el.classList.remove('hidden-screen');
+                    el.classList.add('active-screen');
+                } else {
+                    el.classList.remove('active-screen');
+                    el.classList.add('hidden-screen');
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /* ==================== 3. AMBIENT STARS & CONFETTI CANVAS ==================== */
+        const ambientCanvas = document.getElementById('ambientCanvas');
+        const fxCanvas = document.getElementById('fxCanvas');
+        const aCtx = ambientCanvas.getContext('2d');
+        const fCtx = fxCanvas.getContext('2d');
+
+        let stars = [];
+        let particles = [];
+
+        function resizeCanvases() {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            ambientCanvas.width = w;
+            ambientCanvas.height = h;
+            fxCanvas.width = w;
+            fxCanvas.height = h;
+        }
+
+        function initAmbient() {
+            resizeCanvases();
+            stars = Array.from({ length: 65 }, () => ({
+                x: Math.random() * ambientCanvas.width,
+                y: Math.random() * ambientCanvas.height,
+                r: Math.random() * 1.8 + 0.5,
+                alpha: Math.random() * 0.65 + 0.2,
+                speed: Math.random() * 0.015 + 0.005,
+                phase: Math.random() * Math.PI * 2
+            }));
+        }
+
+        function spawnConfetti(count = 70) {
+            const colors = ['#f3ddb0', '#e7c98f', '#f3c4ce', '#ffffff', '#d4899e'];
+            const cx = window.innerWidth / 2;
+            const cy = window.innerHeight * 0.35;
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 7 + 2.5;
+                particles.push({
+                    x: cx + (Math.random() - 0.5) * 120,
+                    y: cy + (Math.random() - 0.5) * 40,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 3.5,
+                    size: Math.random() * 6 + 3,
+                    color: colors[i % colors.length],
+                    life: 1,
+                    decay: Math.random() * 0.012 + 0.006,
+                    rot: Math.random() * Math.PI,
+                    vr: (Math.random() - 0.5) * 0.18
+                });
+            }
+        }
+
+        function animateLoops() {
+            aCtx.clearRect(0, 0, ambientCanvas.width, ambientCanvas.height);
+            stars.forEach(s => {
+                s.phase += s.speed;
+                const a = s.alpha * (0.55 + 0.45 * Math.sin(s.phase));
+                aCtx.beginPath();
+                aCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                aCtx.fillStyle = `rgba(247, 227, 183, ${a.toFixed(3)})`;
+                aCtx.fill();
+            });
+
+            fCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.11;
+                p.rot += p.vr;
+                p.life -= p.decay;
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                fCtx.save();
+                fCtx.globalAlpha = p.life;
+                fCtx.translate(p.x, p.y);
+                fCtx.rotate(p.rot);
+                fCtx.fillStyle = p.color;
+                fCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.6);
+                fCtx.restore();
+            }
+
+            requestAnimationFrame(animateLoops);
+        }
+
+        window.addEventListener('resize', resizeCanvases);
+
+        /* ==================== 4. GATE INTERACTION ==================== */
+        document.getElementById('hintBtn').addEventListener('click', () => {
+            document.getElementById('hintText').classList.toggle('hidden');
+        });
+
+        document.getElementById('gateForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = document.getElementById('answerInput');
+            const err = document.getElementById('gateError');
+            const card = document.getElementById('gateCard');
+            const val = input.value.trim().toLowerCase();
+            const expected = String(cfg.answer || '').trim().toLowerCase();
+
+            if (val && val === expected) {
+                err.textContent = '';
+                spawnConfetti(85);
+                showToast('Chính xác! Mời bạn vào thổi nến nhé ✨');
+                setTimeout(() => showScreen('screenCake'), 650);
+            } else {
+                err.textContent = 'Chưa đúng rồi, thử lại nhé!';
+                card.classList.remove('shake');
+                void card.offsetWidth;
+                card.classList.add('shake');
+            }
+        });
+
+        /* ==================== 5. CAKE & CANDLES ==================== */
+        const candleState = [true, true, true];
+        let audioCtx = null;
+
+        function getAudioCtx() {
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (Ctx) audioCtx = new Ctx();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        function playBlowSound() {
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+            try {
+                const bufferSize = ctx.sampleRate * 0.25;
+                const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+                }
+                const noise = ctx.createBufferSource();
+                noise.buffer = buffer;
+                const filter = ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 650;
+                const gain = ctx.createGain();
+                gain.gain.setValueAtTime(0.12, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.24);
+                noise.connect(filter).connect(gain).connect(ctx.destination);
+                noise.start();
+            } catch (e) {}
+        }
+
+        function blowCandle(idx) {
+            if (!candleState[idx]) return;
+            candleState[idx] = false;
+            playBlowSound();
+
+            const flame = document.getElementById('flame' + idx);
+            const glow = document.getElementById('glow' + idx);
+            const smoke = document.getElementById('smoke' + idx);
+            if (flame) flame.style.opacity = '0';
+            if (glow) glow.style.opacity = '0';
+            if (smoke) smoke.classList.add('puffing');
+
+            const left = candleState.filter(Boolean).length;
+            document.getElementById('candlesLeft').textContent = String(left);
+
+            if (left === 0) {
+                document.getElementById('cakeSubtitle').textContent = 'Điều ước đã được gửi đi! Đang mở thiệp...';
+                document.getElementById('blowAllBtn').classList.add('hidden');
+                spawnConfetti(120);
+                setTimeout(() => {
+                    showScreen('screenMain');
+                    startLetterTypewriter();
+                    startTrack(0);
+                }, 1100);
+            }
+        }
+
+        function blowAllCandles() {
+            [0, 1, 2].forEach((idx, i) => {
+                setTimeout(() => blowCandle(idx), i * 190);
+            });
+        }
+
+        /* ==================== 6. LETTER TYPEWRITER ==================== */
+        let typeTimer = null;
+        function startLetterTypewriter() {
+            clearInterval(typeTimer);
+            const target = document.getElementById('letterText');
+            const sig = document.getElementById('signatureWrap');
+            const fullText = String(cfg.message || DEFAULT_CONFIG.message);
+            target.textContent = '';
+            sig.style.opacity = '0';
+
+            let i = 0;
+            typeTimer = setInterval(() => {
+                target.textContent += fullText.charAt(i);
+                i++;
+                if (i >= fullText.length) {
+                    clearInterval(typeTimer);
+                    sig.style.opacity = '1';
+                }
+            }, 22);
+        }
+
+        /* ==================== 7. BIRTHDAY PLAYLIST (WEB AUDIO API) ==================== */
+        const HB_MELODY = [
+            // [freq, beats]
+            [261.63, 0.75], [261.63, 0.25], [293.66, 1], [261.63, 1], [349.23, 1], [329.63, 2],
+            [261.63, 0.75], [261.63, 0.25], [293.66, 1], [261.63, 1], [392.00, 1], [349.23, 2],
+            [261.63, 0.75], [261.63, 0.25], [523.25, 1], [440.00, 1], [349.23, 1], [329.63, 1], [293.66, 1.5],
+            [466.16, 0.75], [466.16, 0.25], [440.00, 1], [349.23, 1], [392.00, 1], [349.23, 2.2]
+        ];
+
+        let currentTrackIdx = 0;
+        let isPlaying = false;
+        let isShuffle = false;
+        let isRepeat = false;
+        let noteIdx = 0;
+        let noteTimer = null;
+
+        function renderTrackList() {
+            const list = document.getElementById('trackList');
+            if (!list) return;
+            list.innerHTML = '';
+            tracks.forEach((tr, idx) => {
+                const active = idx === currentTrackIdx;
+                const row = document.createElement('button');
+                row.type = 'button';
+                row.className = `w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl text-left transition border ${
+                    active
+                        ? 'bg-amber-200/15 border-amber-200/40 text-amber-50'
+                        : 'bg-white/[0.03] border-white/5 hover:bg-white/[0.08] text-rose-100/85'
+                }`;
+                row.onclick = () => startTrack(idx);
+                row.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-6 text-xs text-amber-200/80 font-medium">${active && isPlaying ? '♪' : idx + 1}</span>
+                        <div class="min-w-0">
+                            <p class="text-sm font-medium truncate">${tr.title}</p>
+                            <p class="text-xs text-rose-200/65 truncate">${tr.artist}</p>
+                        </div>
+                    </div>
+                    <span class="text-[11px] uppercase tracking-wider text-amber-200/70 shrink-0">${active ? (isPlaying ? 'Đang phát' : 'Đã chọn') : 'Phát'}</span>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function updatePlayerUI() {
+            const tr = tracks[currentTrackIdx];
+            if (!tr) return;
+            document.getElementById('nowPlayingTitle').textContent = tr.title;
+            document.getElementById('nowPlayingArtist').textContent = tr.artist;
+            document.getElementById('playPauseBtn').textContent = isPlaying ? '⏸' : '▶';
+            document.getElementById('vinylDisc').classList.toggle('spinning', isPlaying);
+            document.getElementById('eqIndicator').classList.toggle('playing', isPlaying);
+            document.getElementById('shuffleBtn').classList.toggle('text-amber-200', isShuffle);
+            document.getElementById('repeatBtn').classList.toggle('text-amber-200', isRepeat);
+            renderTrackList();
+        }
+
+        function playTone(freq, durationSec, style) {
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+            try {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                const typeMap = {
+                    musicbox: 'sine',
+                    piano: 'triangle',
+                    acoustic: 'triangle',
+                    lullaby: 'sine',
+                    waltz: 'sine'
+                };
+                osc.type = typeMap[style] || 'sine';
+                osc.frequency.value = style === 'musicbox' ? freq * 2 : freq;
+
+                const now = ctx.currentTime;
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(style === 'musicbox' ? 0.08 : 0.11, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0008, now + durationSec * 0.95);
+
+                osc.connect(gain).connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + durationSec);
+            } catch (e) {}
+        }
+
+        function stopMelodyTimer() {
+            clearTimeout(noteTimer);
+            noteTimer = null;
+        }
+
+        function scheduleNextNote() {
+            if (!isPlaying) return;
+            const tr = tracks[currentTrackIdx] || DEFAULT_TRACKS[0];
+            if (noteIdx >= HB_MELODY.length) {
+                noteIdx = 0;
+                if (isRepeat) {
+                    scheduleNextNote();
+                } else {
+                    nextTrack();
+                }
+                return;
+            }
+            const [freq, beats] = HB_MELODY[noteIdx];
+            const secPerBeat = 60 / (tr.tempo || 116);
+            const dur = beats * secPerBeat;
+            playTone(freq, dur, tr.style || 'musicbox');
+            noteIdx++;
+            document.getElementById('progressBar').style.width = `${Math.round((noteIdx / HB_MELODY.length) * 100)}%`;
+            noteTimer = setTimeout(scheduleNextNote, dur * 1000);
+        }
+
+        function startTrack(idx) {
+            stopMelodyTimer();
+            currentTrackIdx = (idx + tracks.length) % tracks.length;
+            noteIdx = 0;
+            isPlaying = true;
+            document.getElementById('progressBar').style.width = '0%';
+            updatePlayerUI();
+            scheduleNextNote();
+        }
+
+        function togglePlay() {
+            if (isPlaying) {
+                isPlaying = false;
+                stopMelodyTimer();
+            } else {
+                isPlaying = true;
+                scheduleNextNote();
+            }
+            updatePlayerUI();
+        }
+
+        function nextTrack() {
+            if (isShuffle && tracks.length > 1) {
+                let next = currentTrackIdx;
+                while (next === currentTrackIdx) {
+                    next = Math.floor(Math.random() * tracks.length);
+                }
+                startTrack(next);
+            } else {
+                startTrack(currentTrackIdx + 1);
+            }
+        }
+
+        function prevTrack() {
+            startTrack(currentTrackIdx - 1);
+        }
+
+        function toggleShuffle() {
+            isShuffle = !isShuffle;
+            updatePlayerUI();
+        }
+
+        function toggleRepeat() {
+            isRepeat = !isRepeat;
+            updatePlayerUI();
+        }
+
+        /* ==================== INIT ==================== */
+        window.onload = function () {
+            try {
+                initAmbient();
+                animateLoops();
+                applyConfigToUI();
+                updatePlayerUI();
+            } catch (e) {
+                console.error('Lỗi khởi tạo thiệp:', e);
+            }
+        };
+    </script>
+</body>
+</html>
